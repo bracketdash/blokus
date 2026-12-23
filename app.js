@@ -21,6 +21,9 @@ const current = (minnie) => {
 /** What the board shows: the game, or the board being edited. */
 const shown = (minnie) => (minnie.editing ? { state: K.stateFor(minnie.editing.state.b), player: minnie.editing.player } : current(minnie));
 
+/** Is the board being edited still the way it was? Then Done just goes back to the game, even one that's over. */
+const asItWas = (minnie) => JSON.stringify(minnie.editing.state) === JSON.stringify(current(minnie).state);
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const nameOf = (i) => `${"abcdefghijklmn"[i % K.N]}${K.N - Math.floor(i / K.N)}`;
 const pieceOf = (move) => K.SHAPES[move.s].piece;
@@ -107,7 +110,7 @@ function render(minnie) {
   turnEl.textContent = `${NAMES[K.other(player)]}'s turn instead`;
   turnEl.disabled = aiTurn || over;
   editEl.textContent = editing ? "Done" : "Edit board";
-  editEl.disabled = editing ? !!K.problemWith(state.b) : aiTurn;
+  editEl.disabled = editing ? !asItWas(minnie) && !!K.problemWith(state.b) : aiTurn;
   editEl.classList.toggle("ps-btn--primary", editing);
   clearEl.hidden = !editing;
   keys.keep();
@@ -116,7 +119,7 @@ function render(minnie) {
 function hintText(minnie, state, player, { over, aiTurn, stuck, fits }) {
   const me = NAMES[player], them = NAMES[K.other(player)];
   if (minnie.editing) {
-    const wrong = K.problemWith(state.b);
+    const wrong = !asItWas(minnie) && K.problemWith(state.b);
     if (wrong && wrong.why === "shape") return `${NAMES[wrong.player]} has squares together that aren't one of the pieces. Its pieces only touch at corners.`;
     if (wrong && wrong.why === "twice") return `${NAMES[wrong.player]} has two of the same piece down.`;
     if (wrong) return "Neither side could go, so that game would be over.";
@@ -238,15 +241,15 @@ function tap(minnie, i) {
     if (!scores || scores[0].move.pass) return;
     held = { ...scores[0].move }; // the best move, picked up where it is
   } else if (held.at >= 0 && K.FITS[held.s][held.at].cells.includes(i) && K.isLegal(state, player, held)) return play(minnie, held);
-  else held.at = aim(state, player, held.s, i);
+  else held = { s: held.s, at: aim(state, player, held.s, i) };
   render(minnie);
 }
 
-/** Turn or flip the piece in hand, about its middle. */
+/** Turn or flip the piece in hand, about its middle: `mid`, where it was before any turning, so four turns bring it back. */
 function change(minnie, way) {
   if (!held) return;
-  const s = way(held.s);
-  held = { s, at: held.at < 0 ? -1 : near(s, ...middleOf(held)) };
+  const s = way(held.s), mid = held.at < 0 ? null : held.mid || middleOf(held);
+  held = { s, at: mid ? near(s, ...mid) : -1, mid };
   render(minnie);
 }
 
@@ -274,6 +277,7 @@ function drawTray() {
 function stopEditing(minnie) {
   const { b } = minnie.editing.state;
   if (!K.problemWith(b)) minnie.stopEditing(K.stateFor(b));
+  else if (asItWas(minnie)) minnie.cancelEditing();
 }
 
 build();
