@@ -285,7 +285,7 @@ build();
 new MinnieMax({
   el: document.querySelector(".minniemax"),
   localStorageKey: STORAGE_KEY,
-  forceHighlight: "This helper is for finding good moves. It isn't a replacement for Blokus, so the best move always shows. To play without it, get the real game.",
+  forceHighlight: "This trainer is for finding good moves. It isn't a replacement for Blokus, so the best move always shows. To play without it, get the real game.",
   initialState: K.initialState(),
   getMoves: ({ state, player }) => K.getMoves(state, player),
   getNextState: ({ state, player, move }) => K.getNextState(state, player, move),

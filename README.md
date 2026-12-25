@@ -1,4 +1,4 @@
-# Blokus Helper
+# Blokus Trainer
 
 1. Go here: https://bracketdash.github.io/blokus/
 2. See the best move for two-player Blokus: an outlined place on the board, and the piece that goes there. Tap it to pick that piece up, and tap it again to put it down.
